@@ -37,3 +37,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Front-end ###
+frontend/node_modules/

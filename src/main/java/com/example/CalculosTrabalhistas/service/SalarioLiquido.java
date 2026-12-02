@@ -2,25 +2,28 @@ package com.example.CalculosTrabalhistas.service;
 
 import com.example.CalculosTrabalhistas.DTO.EmpregadoRequest;
 import com.example.CalculosTrabalhistas.DTO.EmpregadoResponse;
-import com.example.CalculosTrabalhistas.entity.Empregado;
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
-@Service
+@org.springframework.stereotype.Service
 public class SalarioLiquido {
 
-    private final EmpregadoService calculos;
 
-    public SalarioLiquido(EmpregadoService calculos) {
+    private final Inss inss;
+    private final Irrf irrf;
+    private final Service calculos;
+
+    public SalarioLiquido(Inss inss, Irrf irrf, Service calculos) {
+
+        this.inss = inss;
+        this.irrf = irrf;
         this.calculos = calculos;
     }
 
     public EmpregadoResponse salarioLiquido(EmpregadoRequest requisicao) {
-        Empregado empregado = calculos.toEntity(requisicao);
-        int diasTrabalhados = empregado.getDiasTrabalhados();
+        int diasTrabalhados = requisicao.diasTrabalhados();
 
         if (diasTrabalhados <= 0 || diasTrabalhados > 30) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -28,12 +31,12 @@ public class SalarioLiquido {
         }
 
         BigDecimal salarioProporcional = calculos.salarioDeduzido(requisicao);
-        BigDecimal salarioAposInss = calculos.faixaInss(salarioProporcional);
+        BigDecimal salarioAposInss = inss.faixaInss(salarioProporcional);
         BigDecimal descontoInss = salarioProporcional.subtract(salarioAposInss);
         BigDecimal descontoValeTransporte = salarioProporcional.multiply(new BigDecimal("0.06"));
-        BigDecimal descontoIrrf = calculos.faixaIRRF(salarioAposInss);
+        BigDecimal descontoIrrf = irrf.faixaIRRF(salarioAposInss);
 
-        if (empregado.isConducao() && descontoIrrf.compareTo(BigDecimal.ZERO) <= 0) {
+        if (requisicao.conducao() && descontoIrrf.compareTo(BigDecimal.ZERO) <= 0) {
             BigDecimal salarioLiquido = salarioAposInss.subtract(descontoValeTransporte);
             BigDecimal descontoTotal = descontoInss.add(descontoValeTransporte);
             return  new EmpregadoResponse(calculos.arredondar(salarioProporcional),
@@ -41,7 +44,7 @@ public class SalarioLiquido {
                     calculos.arredondar(descontoValeTransporte), BigDecimal.ZERO, BigDecimal.ZERO,
                     calculos.arredondar(descontoTotal), BigDecimal.ZERO);
         }
-        if (empregado.isConducao() && descontoIrrf.compareTo(BigDecimal.ZERO) > 0) {
+        if (requisicao.conducao() && descontoIrrf.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal salarioLiquido = salarioAposInss.subtract(descontoValeTransporte).subtract(descontoIrrf);
             BigDecimal descontoTotal = descontoInss.add(descontoValeTransporte).add(descontoIrrf);
             return  new EmpregadoResponse(calculos.arredondar(salarioProporcional),

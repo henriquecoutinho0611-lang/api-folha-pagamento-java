@@ -2,27 +2,29 @@ package com.example.CalculosTrabalhistas.service;
 
 import com.example.CalculosTrabalhistas.DTO.EmpregadoRequest;
 import com.example.CalculosTrabalhistas.DTO.EmpregadoResponse;
-import com.example.CalculosTrabalhistas.entity.Empregado;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
-@Service
-public class Ferias {
+@org.springframework.stereotype.Service
+public class Ferias  {
 
-    private final EmpregadoService calculos;
+    private final Inss inss;
+    private final Irrf irrf;
+    private final Service calculos;
 
-    public Ferias(EmpregadoService calculos) {
+    public Ferias(Inss inss, Irrf irrf, Service calculos) {
+
+        this.inss = inss;
+        this.irrf = irrf;
         this.calculos = calculos;
     }
 
     public EmpregadoResponse ferias(EmpregadoRequest requisicao ) {
-        Empregado empregado = calculos.toEntity(requisicao);
 
-
-        int diasTrabalhados = empregado.getDiasTrabalhados();
+        int diasTrabalhados = requisicao.diasTrabalhados();
 
         if (diasTrabalhados < 1 || diasTrabalhados > 30) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -31,10 +33,10 @@ public class Ferias {
 
         BigDecimal salarioProporcional = calculos.salarioDeduzido(requisicao);
         BigDecimal salarioFeriasBruto = salarioProporcional.multiply(new BigDecimal("1.33333"));
-        BigDecimal salarioAposInss = calculos.faixaInss(salarioFeriasBruto);
+        BigDecimal salarioAposInss = inss.faixaInss(salarioFeriasBruto);
         BigDecimal descontoInss = salarioFeriasBruto.subtract(salarioAposInss);
         BigDecimal adicionalFerias = salarioProporcional.multiply(new BigDecimal("0.33333"));
-        BigDecimal descontoIrrf = calculos.faixaIRRF(salarioAposInss);
+        BigDecimal descontoIrrf = irrf.faixaIRRF(salarioAposInss);
 
         if (descontoIrrf.compareTo(BigDecimal.ZERO) > 0) {
             BigDecimal salarioLiquido = salarioAposInss.subtract(descontoIrrf);
