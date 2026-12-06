@@ -1,48 +1,135 @@
 import React from 'react';
 import { formatarMoeda } from './formatters';
 
+const valorNumerico = (valor) => Number(valor) || 0;
+
 export function Holerite({ calculo, titulo, tipo }) {
-  const salarioBruto = Number(calculo.salarioBruto) || 0;
-  const acrescimoFerias = Number(calculo.acrecinoferias) || 0;
-  const inss = Number(calculo.DescontoInss) || 0;
-  const valeTransporte = Number(calculo.descontoConducao) || 0;
-  const irrf = Number(calculo.descontoIRRF) || 0;
-  const totalVencimentos = salarioBruto + acrescimoFerias;
-  const totalDescontos = Number(calculo.descontoTotal) || 0;
-  const linhas = [
-    salarioBruto > 0 && ['Salário / Proventos Base', salarioBruto, 0],
-    acrescimoFerias > 0 && ['Acréscimo 1/3 de férias', acrescimoFerias, 0],
-    inss > 0 && ['Contribuição ao INSS', 0, inss],
-    valeTransporte > 0 && ['Vale-transporte', 0, valeTransporte],
-    (irrf > 0 || tipo === 'decinoTeceiro') && ['IRRF', 0, irrf]
-  ].filter(Boolean);
+  const salarioBruto = valorNumerico(calculo.salarioBruto);
+  const acrescimoFerias = valorNumerico(calculo.acrescimoFerias);
+  const totalVencimentos = salarioBruto + (tipo === 'ferias' ? acrescimoFerias : 0);
+  const totalDescontos = valorNumerico(calculo.descontoTotal);
+  const salarioLiquido = valorNumerico(calculo.salarioLiquido);
+  const linhasVencimentos = tipo === 'recisao'
+    ? [
+        ['Saldo de salário', valorNumerico(calculo.saldoSalario)],
+        ['13º salário proporcional', valorNumerico(calculo.decimoTerceiro)],
+        ['Férias vencidas + adicional de 33,33%', acrescimoFerias],
+        ['Aviso-prévio indenizado', valorNumerico(calculo.avisoIndenizado)],
+        ['Férias proporcionais + adicional de 33,33%', valorNumerico(calculo.feriasPopocional)]
+      ]
+    : [
+        ['Salário / proventos base', salarioBruto],
+        ...(tipo === 'ferias' ? [['Adicional de 33,33% de férias', acrescimoFerias]] : [])
+      ];
+  const linhasDescontos = [
+    ['Contribuição ao INSS', valorNumerico(calculo.descontoInss)],
+    ['Vale-transporte', valorNumerico(calculo.descontoValeTransporte)],
+    ['IRRF', valorNumerico(calculo.descontoIrrf)],
+    ['Pensão alimentícia', valorNumerico(calculo.descontoPensao)]
+  ];
+  const depositoFgts = valorNumerico(calculo.depositoFgts);
+  const saldoFgts = valorNumerico(calculo.saldoFgts);
+  const multaFgts = valorNumerico(calculo.multaFgts);
+  const totalFgtsRescisao = valorNumerico(calculo.totalFgtsRescisao);
 
   return (
     <section className="holerite" aria-live="polite">
       <header className="holerite__header">
-        <h2>Recibo de Pagamento</h2>
+        <div>
+          <p className="holerite__eyebrow">Demonstrativo de cálculo</p>
+          <h2>Contracheque</h2>
+        </div>
         <span className="holerite__badge">{titulo}</span>
       </header>
+
+      <div className="holerite__resumo" aria-label="Resumo do pagamento">
+        <article className="resumo-card">
+          <span>Total de proventos</span>
+          <strong>{formatarMoeda(totalVencimentos)}</strong>
+        </article>
+        <article className="resumo-card resumo-card--desconto">
+          <span>Total de descontos</span>
+          <strong>{formatarMoeda(totalDescontos)}</strong>
+        </article>
+        <article className="resumo-card resumo-card--liquido">
+          <span>Líquido a receber</span>
+          <strong>{formatarMoeda(salarioLiquido)}</strong>
+        </article>
+      </div>
+
       <div className="holerite__table-wrapper">
         <table className="holerite__table">
           <thead>
-            <tr><th>Descrição</th><th className="text-right">Vencimentos</th><th className="text-right">Descontos</th></tr>
+            <tr>
+              <th scope="col">Descrição</th>
+              <th scope="col" className="text-right">Proventos</th>
+              <th scope="col" className="text-right">Descontos</th>
+            </tr>
           </thead>
           <tbody>
-            {linhas.map(([descricao, provento, desconto]) => (
+            {linhasVencimentos.map(([descricao, valor]) => (
               <tr key={descricao}>
                 <td>{descricao}</td>
-                <td className={`text-right ${provento > 0 ? 'text-success' : ''}`}>{provento > 0 ? formatarMoeda(provento) : '-'}</td>
-                <td className={`text-right ${desconto > 0 ? 'text-danger' : ''}`}>{desconto > 0 || descricao === 'IRRF' ? formatarMoeda(desconto) : '-'}</td>
+                <td className="text-right text-success">{valor > 0 ? formatarMoeda(valor) : '-'}</td>
+                <td className="text-right">-</td>
+              </tr>
+            ))}
+            {linhasDescontos.map(([descricao, valor]) => (
+              <tr key={descricao}>
+                <td>{descricao}</td>
+                <td className="text-right">-</td>
+                <td className="text-right text-danger">{valor > 0 ? formatarMoeda(valor) : '-'}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
-            <tr><td><strong>Totais</strong></td><td className="text-right text-success">{formatarMoeda(totalVencimentos)}</td><td className="text-right text-danger">{formatarMoeda(totalDescontos)}</td></tr>
-            <tr className="holerite__liquido"><td colSpan="2"><strong>Valor líquido a receber →</strong></td><td className="text-right"><strong>{formatarMoeda(calculo.salarioLiquido)}</strong></td></tr>
+            <tr>
+              <th scope="row">Totais</th>
+              <td className="text-right text-success">{formatarMoeda(totalVencimentos)}</td>
+              <td className="text-right text-danger">{formatarMoeda(totalDescontos)}</td>
+            </tr>
           </tfoot>
         </table>
       </div>
+
+      <section className="holerite__fgts" aria-labelledby="fgts-title">
+        <div className="holerite__fgts-heading">
+          <div>
+            <p className="holerite__eyebrow">Informação do empregador</p>
+            <h3 id="fgts-title">FGTS</h3>
+          </div>
+          <span className="holerite__fgts-note">Depósito estimado do empregador (8%); não é descontado do líquido</span>
+        </div>
+        <div className="fgts-grid">
+          <div className="fgts-item">
+            <span>Depósito estimado neste cálculo</span>
+            <strong>{formatarMoeda(depositoFgts)}</strong>
+          </div>
+          {tipo === 'recisao' && (
+            <>
+              <div className="fgts-item">
+                <span>Saldo informado</span>
+                <strong>{formatarMoeda(saldoFgts)}</strong>
+              </div>
+              <div className="fgts-item">
+                <span>Multa rescisória estimada</span>
+                <strong>{formatarMoeda(multaFgts)}</strong>
+              </div>
+              <div className="fgts-item fgts-item--total">
+                <span>Saldo estimado após depósito e multa</span>
+                <strong>{formatarMoeda(totalFgtsRescisao)}</strong>
+              </div>
+            </>
+          )}
+        </div>
+        {tipo === 'recisao' && (
+          <p className="holerite__disclaimer">
+            Estimativa baseada no saldo informado e nas verbas consideradas neste cálculo; não
+            considera correção monetária nem saques anteriores para compor a base da multa.
+            Confirme o saldo e as regras aplicáveis junto à Caixa ou ao contador responsável.
+          </p>
+        )}
+      </section>
     </section>
   );
 }

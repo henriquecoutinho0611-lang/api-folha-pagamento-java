@@ -5,9 +5,9 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 @Service
-public class Irrf {
+public class IrrfService {
 
-    public BigDecimal faixaIRRF(BigDecimal baseCalculo) {
+    public BigDecimal calcularDescontoIrrf(BigDecimal baseCalculo) {
         BigDecimal valorImposto = BigDecimal.ZERO;
 
         BigDecimal limiteFaixa1 = new BigDecimal("2428.80");
@@ -44,6 +44,6 @@ public class Irrf {
             valorImposto = valorImposto.subtract(reducaoIrrf);
         }
 
-        return valorImposto.max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        return valorImposto.max(BigDecimal.ZERO).setScale(2, RoundingMode.DOWN);
     }
 }

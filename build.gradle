@@ -16,13 +16,8 @@ java {
 repositories {
 	mavenCentral()
 }
-ext {
-	mapstructVersion = "1.6.3"
-}
 
-dependencies {
-	implementation "org.mapstruct:mapstruct:${mapstructVersion}"
-	annotationProcessor "org.mapstruct:mapstruct-processor:${mapstructVersion}"
+dependencies{
 	implementation "org.projectlombok:lombok"
 	annotationProcessor "org.projectlombok:lombok"
 	annotationProcessor "org.projectlombok:lombok-mapstruct-binding:0.2.0"

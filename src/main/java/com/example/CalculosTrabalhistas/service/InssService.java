@@ -4,9 +4,9 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 @Service
-public class Inss {
+public class InssService {
 
-    public BigDecimal faixaInss(BigDecimal salarioBase) {
+    public BigDecimal calcularSalarioAposInss(BigDecimal salarioBase) {
         BigDecimal limiteFaixa1 = new BigDecimal("1621.00");
         BigDecimal limiteFaixa2 = new BigDecimal("2902.84");
         BigDecimal limiteFaixa3 = new BigDecimal("4354.27");
@@ -25,6 +25,7 @@ public class Inss {
                     .multiply(aliquotaFaixa2));
         }
         if (salarioBase.compareTo(limiteFaixa3) <= 0) {
+
             return limiteFaixa1.multiply(aliquotaFaixa1)
                     .add(limiteFaixa2.subtract(limiteFaixa1).multiply(aliquotaFaixa2))
                     .add(salarioBase.subtract(limiteFaixa2).multiply(aliquotaFaixa3));
@@ -35,6 +36,7 @@ public class Inss {
                     .add(limiteFaixa3.subtract(limiteFaixa2).multiply(aliquotaFaixa3))
                     .add(salarioBase.subtract(limiteFaixa3).multiply(aliquotaFaixa4));
         }
+
         if (salarioBase.compareTo(limiteFaixa4) > 0) {
             return salarioBase.subtract(new BigDecimal("988.09"));
         }
