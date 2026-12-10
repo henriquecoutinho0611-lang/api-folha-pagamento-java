@@ -1,0 +1,10 @@
+{
+  "salarioBruto": 3000.00,
+  "descontarValeTransporte": false,
+  "diasTrabalhados": 15,
+  "mesesTrabalhados": 6,
+  "anosTrabalhados": 1,
+  "saldoFgts": 5000.00,
+  "motivoDenisao": "SEM_JUSTA_CAUSA",
+  "feriasVencidas": true
+}
