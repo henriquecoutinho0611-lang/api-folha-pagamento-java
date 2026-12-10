@@ -3,30 +3,49 @@ import { formatarMoeda } from './formatters';
 
 const valorNumerico = (valor) => Number(valor) || 0;
 
+/**
+ * Monta as linhas de proventos de acordo com o tipo de cálculo exibido.
+ * Na rescisão, cada verba é detalhada separadamente; nos demais, exibe o provento base.
+ */
+function montarLinhasVencimentos(calculo, tipo) {
+  if (tipo === 'recisao') {
+    return [
+      ['Saldo de salário', valorNumerico(calculo.saldoSalario)],
+      ['13º salário proporcional', valorNumerico(calculo.decimoTerceiro)],
+      ['Férias vencidas + adicional de 33,33%', valorNumerico(calculo.acrescimoFerias)],
+      ['Aviso-prévio indenizado', valorNumerico(calculo.avisoIndenizado)],
+      ['Férias proporcionais + adicional de 33,33%', valorNumerico(calculo.feriasPopocional)]
+    ];
+  }
+
+  const linhas = [['Salário / proventos base', valorNumerico(calculo.salarioBruto)]];
+  if (tipo === 'ferias') {
+    linhas.push(['Adicional de 33,33% de férias', valorNumerico(calculo.acrescimoFerias)]);
+  }
+  return linhas;
+}
+
+/** Monta as linhas padrão de descontos legais e benefícios do contracheque. */
+function montarLinhasDescontos(calculo) {
+  return [
+    ['Contribuição ao INSS', valorNumerico(calculo.descontoInss)],
+    ['Vale-transporte', valorNumerico(calculo.descontoValeTransporte)],
+    ['IRRF', valorNumerico(calculo.descontoIrrf)]
+  ];
+}
+
+/** Exibe o demonstrativo de cálculo (contracheque) com proventos, descontos e FGTS. */
 export function Holerite({ calculo, titulo, tipo }) {
   const salarioBruto = valorNumerico(calculo.salarioBruto);
   const acrescimoFerias = valorNumerico(calculo.acrescimoFerias);
+  // Nas férias, o adicional de 1/3 vem separado de salarioBruto; nos demais, já compõe o bruto.
   const totalVencimentos = salarioBruto + (tipo === 'ferias' ? acrescimoFerias : 0);
   const totalDescontos = valorNumerico(calculo.descontoTotal);
   const salarioLiquido = valorNumerico(calculo.salarioLiquido);
-  const linhasVencimentos = tipo === 'recisao'
-    ? [
-        ['Saldo de salário', valorNumerico(calculo.saldoSalario)],
-        ['13º salário proporcional', valorNumerico(calculo.decimoTerceiro)],
-        ['Férias vencidas + adicional de 33,33%', acrescimoFerias],
-        ['Aviso-prévio indenizado', valorNumerico(calculo.avisoIndenizado)],
-        ['Férias proporcionais + adicional de 33,33%', valorNumerico(calculo.feriasPopocional)]
-      ]
-    : [
-        ['Salário / proventos base', salarioBruto],
-        ...(tipo === 'ferias' ? [['Adicional de 33,33% de férias', acrescimoFerias]] : [])
-      ];
-  const linhasDescontos = [
-    ['Contribuição ao INSS', valorNumerico(calculo.descontoInss)],
-    ['Vale-transporte', valorNumerico(calculo.descontoValeTransporte)],
-    ['IRRF', valorNumerico(calculo.descontoIrrf)],
-    ['Pensão alimentícia', valorNumerico(calculo.descontoPensao)]
-  ];
+
+  const linhasVencimentos = montarLinhasVencimentos(calculo, tipo);
+  const linhasDescontos = montarLinhasDescontos(calculo);
+
   const depositoFgts = valorNumerico(calculo.depositoFgts);
   const saldoFgts = valorNumerico(calculo.saldoFgts);
   const multaFgts = valorNumerico(calculo.multaFgts);

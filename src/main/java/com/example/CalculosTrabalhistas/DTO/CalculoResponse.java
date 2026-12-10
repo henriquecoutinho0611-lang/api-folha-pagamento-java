@@ -8,7 +8,6 @@ public record CalculoResponse(
         BigDecimal descontoInss,
         BigDecimal descontoValeTransporte,
         BigDecimal descontoIrrf,
-        BigDecimal descontoPensao,
         BigDecimal descontoTotal,
         BigDecimal acrescimoFerias,
         BigDecimal avisoIndenizado,

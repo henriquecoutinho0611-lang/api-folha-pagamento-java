@@ -7,8 +7,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
+/**
+ * Serviço responsável pelo cálculo do salário líquido mensal.
+ */
 @org.springframework.stereotype.Service
 public class SalarioLiquidoService {
+
+    /** Desconto máximo legal de 6% sobre o salário para vale-transporte. */
+    private static final BigDecimal PERCENTUAL_VALE_TRANSPORTE = new BigDecimal("0.06");
 
     private final InssService inssService;
     private final IrrfService irrfService;
@@ -17,48 +23,50 @@ public class SalarioLiquidoService {
 
     public SalarioLiquidoService(InssService inssService, IrrfService irrfService, CalculoService calculoService,
                                  FgtsService fgtsService) {
-
         this.inssService = inssService;
         this.irrfService = irrfService;
         this.calculoService = calculoService;
         this.fgtsService = fgtsService;
     }
 
+    /**
+     * Calcula o salário líquido proporcional aos dias trabalhados, aplicando INSS,
+     * vale-transporte (quando habilitado) e IRRF.
+     */
     public CalculoResponse calcularSalarioLiquido(CalculoRequest dadosCalculo) {
         int diasTrabalhados = dadosCalculo.diasTrabalhados();
-
         if (diasTrabalhados <= 0 || diasTrabalhados > 30) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "A quantidade de dias trabalhados ou de férias deve estar entre 1 e 30.");
         }
 
         BigDecimal salarioProporcional = calculoService.calcularSalarioProporcional(dadosCalculo);
-        BigDecimal salarioLiquidoAposInss = inssService.calcularSalarioAposInss(salarioProporcional);
-        BigDecimal descontoInss = salarioProporcional.subtract(salarioLiquidoAposInss);
-        BigDecimal descontoValeTransporte = dadosCalculo.descontarValeTransporte() ? salarioProporcional.multiply(new BigDecimal("0.06")) : BigDecimal.ZERO;
-        BigDecimal descontoIrrf = irrfService.calcularDescontoIrrf(salarioLiquidoAposInss);
+        BigDecimal salarioAposInss = inssService.calcularSalarioAposInss(salarioProporcional);
+        BigDecimal descontoInss = salarioProporcional.subtract(salarioAposInss);
+        BigDecimal descontoValeTransporte = dadosCalculo.descontarValeTransporte()
+                ? salarioProporcional.multiply(PERCENTUAL_VALE_TRANSPORTE)
+                : BigDecimal.ZERO;
+        BigDecimal descontoIrrf = irrfService.calcularDescontoIrrf(salarioAposInss);
 
-        if (descontoIrrf.compareTo(BigDecimal.ZERO) <= 0) {
-            BigDecimal salarioLiquido = salarioLiquidoAposInss.subtract(descontoValeTransporte);
-            BigDecimal totalDescontos = descontoInss.add(descontoValeTransporte);
-            return  new CalculoResponse(calculoService.arredondarMoeda(salarioProporcional),
-                    calculoService.arredondarMoeda(salarioLiquido), calculoService.arredondarMoeda(descontoInss),
-                    calculoService.arredondarMoeda(descontoValeTransporte), BigDecimal.ZERO, BigDecimal.ZERO,
-                    calculoService.arredondarMoeda(totalDescontos), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                    BigDecimal.ZERO, BigDecimal.ZERO, fgtsService.calcularDeposito(salarioProporcional),
-                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
-        }
-        if (descontoIrrf.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal salarioLiquido = salarioLiquidoAposInss.subtract(descontoValeTransporte).subtract(descontoIrrf);
-            BigDecimal totalDescontos = descontoInss.add(descontoValeTransporte).add(descontoIrrf);
-            return  new CalculoResponse(calculoService.arredondarMoeda(salarioProporcional),
-                    calculoService.arredondarMoeda(salarioLiquido), calculoService.arredondarMoeda(descontoInss),
-                    calculoService.arredondarMoeda(descontoValeTransporte), calculoService.arredondarMoeda(descontoIrrf),
-                    BigDecimal.ZERO, calculoService.arredondarMoeda(totalDescontos), BigDecimal.ZERO,
-                    BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                    fgtsService.calcularDeposito(salarioProporcional), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO);
-        }
+        BigDecimal totalDescontos = descontoInss.add(descontoValeTransporte).add(descontoIrrf);
+        BigDecimal salarioLiquido = salarioAposInss.subtract(descontoValeTransporte).subtract(descontoIrrf);
 
-        return null;
+        return new CalculoResponse(
+                calculoService.arredondarMoeda(salarioProporcional),
+                calculoService.arredondarMoeda(salarioLiquido),
+                calculoService.arredondarMoeda(descontoInss),
+                calculoService.arredondarMoeda(descontoValeTransporte),
+                calculoService.arredondarMoeda(descontoIrrf),
+                calculoService.arredondarMoeda(totalDescontos),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                fgtsService.calcularDeposito(salarioProporcional),
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO
+        );
     }
 }

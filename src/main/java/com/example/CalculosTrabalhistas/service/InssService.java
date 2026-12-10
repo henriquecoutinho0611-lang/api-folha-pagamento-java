@@ -3,43 +3,53 @@ package com.example.CalculosTrabalhistas.service;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
+
+/**
+ * Serviço responsável pelo cálculo progressivo da contribuição ao INSS.
+ */
 @Service
 public class InssService {
 
+    /**
+     * Cada faixa guarda o teto salarial e o fator líquido (1 - alíquota)
+     * aplicado sobre a parcela do salário dentro daquela faixa.
+     */
+    private record FaixaInss(BigDecimal limiteSuperior, BigDecimal fatorLiquido) {}
+
+    private static final List<FaixaInss> FAIXAS_PROGRESSIVAS = List.of(
+            new FaixaInss(new BigDecimal("1621.00"), new BigDecimal("0.925")), // Faixa 1: 7,5%
+            new FaixaInss(new BigDecimal("2902.84"), new BigDecimal("0.91")),  // Faixa 2: 9,0%
+            new FaixaInss(new BigDecimal("4354.27"), new BigDecimal("0.88")),  // Faixa 3: 12,0%
+            new FaixaInss(new BigDecimal("8475.55"), new BigDecimal("0.86"))   // Faixa 4: 14,0%
+    );
+
+    private static final BigDecimal TETO_SALARIAL = new BigDecimal("8475.55");
+    private static final BigDecimal TETO_DESCONTO_INSS = new BigDecimal("988.09");
+
+    /**
+     * Retorna o valor do salário após a dedução progressiva do INSS.
+     * Salários acima do teto sofrem apenas o desconto máximo fixo.
+     */
     public BigDecimal calcularSalarioAposInss(BigDecimal salarioBase) {
-        BigDecimal limiteFaixa1 = new BigDecimal("1621.00");
-        BigDecimal limiteFaixa2 = new BigDecimal("2902.84");
-        BigDecimal limiteFaixa3 = new BigDecimal("4354.27");
-        BigDecimal limiteFaixa4 = new BigDecimal("8475.55");
-
-        BigDecimal aliquotaFaixa1 = new BigDecimal("0.925");
-        BigDecimal aliquotaFaixa2 = new BigDecimal("0.91");
-        BigDecimal aliquotaFaixa3 = new BigDecimal("0.88");
-        BigDecimal aliquotaFaixa4 = new BigDecimal("0.86");
-
-        if (salarioBase.compareTo(limiteFaixa1) <= 0) {
-            return salarioBase.multiply(aliquotaFaixa1);
-        }
-        if (salarioBase.compareTo(limiteFaixa2) <= 0) {
-            return limiteFaixa1.multiply(aliquotaFaixa1).add(salarioBase.subtract(limiteFaixa1)
-                    .multiply(aliquotaFaixa2));
-        }
-        if (salarioBase.compareTo(limiteFaixa3) <= 0) {
-
-            return limiteFaixa1.multiply(aliquotaFaixa1)
-                    .add(limiteFaixa2.subtract(limiteFaixa1).multiply(aliquotaFaixa2))
-                    .add(salarioBase.subtract(limiteFaixa2).multiply(aliquotaFaixa3));
-        }
-        if (salarioBase.compareTo(limiteFaixa4) <= 0) {
-            return limiteFaixa1.multiply(aliquotaFaixa1)
-                    .add(limiteFaixa2.subtract(limiteFaixa1).multiply(aliquotaFaixa2))
-                    .add(limiteFaixa3.subtract(limiteFaixa2).multiply(aliquotaFaixa3))
-                    .add(salarioBase.subtract(limiteFaixa3).multiply(aliquotaFaixa4));
+        if (salarioBase.compareTo(TETO_SALARIAL) > 0) {
+            return salarioBase.subtract(TETO_DESCONTO_INSS);
         }
 
-        if (salarioBase.compareTo(limiteFaixa4) > 0) {
-            return salarioBase.subtract(new BigDecimal("988.09"));
+        BigDecimal salarioLiquido = BigDecimal.ZERO;
+        BigDecimal limiteAnterior = BigDecimal.ZERO;
+
+        for (FaixaInss faixa : FAIXAS_PROGRESSIVAS) {
+            if (salarioBase.compareTo(faixa.limiteSuperior()) <= 0) {
+                BigDecimal parcelaNaFaixa = salarioBase.subtract(limiteAnterior);
+                return salarioLiquido.add(parcelaNaFaixa.multiply(faixa.fatorLiquido()));
+            }
+
+            BigDecimal larguraDaFaixa = faixa.limiteSuperior().subtract(limiteAnterior);
+            salarioLiquido = salarioLiquido.add(larguraDaFaixa.multiply(faixa.fatorLiquido()));
+            limiteAnterior = faixa.limiteSuperior();
         }
-        return null;
+
+        return salarioBase.subtract(TETO_DESCONTO_INSS);
     }
 }

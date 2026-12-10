@@ -8,12 +8,10 @@ public record CalculoRequest(
         boolean descontarValeTransporte,
         int diasTrabalhados,
         int mesesTrabalhados,
-        int anosTrabalhados,
         BigDecimal saldoFgts,
         String motivoDenisao,
         boolean feriasVencidas,
         LocalDate dataAdmissao,
         LocalDate dataDesligamento
-
 ) {
 }
