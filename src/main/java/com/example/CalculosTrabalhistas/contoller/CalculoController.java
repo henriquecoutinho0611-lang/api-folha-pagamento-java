@@ -47,7 +47,7 @@ public class CalculoController {
     }
 
     /** Calcula o 13º salário proporcional aos meses trabalhados no ano. */
-    @PostMapping("/decinoTeceiro")
+    @PostMapping("/decimoTerceiro")
     public ResponseEntity<CalculoResponse> calcularDecimoTerceiro(@RequestBody CalculoRequest dadosCalculo) {
         return ResponseEntity.status(HttpStatus.OK).body(decimoTerceiroService.calcularDecimoTerceiro(dadosCalculo));
     }
@@ -59,7 +59,7 @@ public class CalculoController {
     }
 
     /** Calcula as verbas rescisórias, descontos e FGTS da rescisão contratual. */
-    @PostMapping("/recisao")
+    @PostMapping("/rescisao")
     public ResponseEntity<CalculoResponse> calcularRecisao(@RequestBody CalculoRequest dadosCalculo) {
         return ResponseEntity.status(HttpStatus.OK).body(recisaoService.calcularRecisao(dadosCalculo));
     }

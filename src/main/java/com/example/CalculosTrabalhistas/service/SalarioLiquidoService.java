@@ -16,6 +16,9 @@ public class SalarioLiquidoService {
     /** Desconto máximo legal de 6% sobre o salário para vale-transporte. */
     private static final BigDecimal PERCENTUAL_VALE_TRANSPORTE = new BigDecimal("0.06");
 
+    /** Teto máximo em reais para o desconto mensal de vale-transporte (condução). */
+    private static final BigDecimal LIMITE_VALE_TRANSPORTE = new BigDecimal("300.00");
+
     private final InssService inssService;
     private final IrrfService irrfService;
     private final CalculoService calculoService;
@@ -44,7 +47,7 @@ public class SalarioLiquidoService {
         BigDecimal salarioAposInss = inssService.calcularSalarioAposInss(salarioProporcional);
         BigDecimal descontoInss = salarioProporcional.subtract(salarioAposInss);
         BigDecimal descontoValeTransporte = dadosCalculo.descontarValeTransporte()
-                ? salarioProporcional.multiply(PERCENTUAL_VALE_TRANSPORTE)
+                ? salarioProporcional.multiply(PERCENTUAL_VALE_TRANSPORTE).min(LIMITE_VALE_TRANSPORTE)
                 : BigDecimal.ZERO;
         BigDecimal descontoIrrf = irrfService.calcularDescontoIrrf(salarioAposInss);
 

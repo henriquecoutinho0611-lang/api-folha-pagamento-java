@@ -8,7 +8,7 @@ const valorNumerico = (valor) => Number(valor) || 0;
  * Na rescisão, cada verba é detalhada separadamente; nos demais, exibe o provento base.
  */
 function montarLinhasVencimentos(calculo, tipo) {
-  if (tipo === 'recisao') {
+  if (tipo === 'rescisao') {
     return [
       ['Saldo de salário', valorNumerico(calculo.saldoSalario)],
       ['13º salário proporcional', valorNumerico(calculo.decimoTerceiro)],
@@ -18,20 +18,28 @@ function montarLinhasVencimentos(calculo, tipo) {
     ];
   }
 
-  const linhas = [['Salário / proventos base', valorNumerico(calculo.salarioBruto)]];
   if (tipo === 'ferias') {
-    linhas.push(['Adicional de 33,33% de férias', valorNumerico(calculo.acrescimoFerias)]);
+    return [
+      ['Férias proporcionais aos dias', valorNumerico(calculo.salarioBruto)],
+      ['Adicional de 1/3 constitucional', valorNumerico(calculo.acrescimoFerias)]
+    ];
   }
-  return linhas;
+
+  if (tipo === 'decimoTerceiro') {
+    return [['13º salário proporcional', valorNumerico(calculo.salarioBruto)]];
+  }
+
+  return [['Salário / proventos base', valorNumerico(calculo.salarioBruto)]];
 }
 
 /** Monta as linhas padrão de descontos legais e benefícios do contracheque. */
-function montarLinhasDescontos(calculo) {
-  return [
-    ['Contribuição ao INSS', valorNumerico(calculo.descontoInss)],
-    ['Vale-transporte', valorNumerico(calculo.descontoValeTransporte)],
-    ['IRRF', valorNumerico(calculo.descontoIrrf)]
-  ];
+function montarLinhasDescontos(calculo, tipo) {
+  const linhas = [['Contribuição ao INSS', valorNumerico(calculo.descontoInss)]];
+  if (tipo === 'salarioLiquido') {
+    linhas.push(['Vale-transporte', valorNumerico(calculo.descontoValeTransporte)]);
+  }
+  linhas.push(['IRRF', valorNumerico(calculo.descontoIrrf)]);
+  return linhas;
 }
 
 /** Exibe o demonstrativo de cálculo (contracheque) com proventos, descontos e FGTS. */
@@ -44,7 +52,7 @@ export function Holerite({ calculo, titulo, tipo }) {
   const salarioLiquido = valorNumerico(calculo.salarioLiquido);
 
   const linhasVencimentos = montarLinhasVencimentos(calculo, tipo);
-  const linhasDescontos = montarLinhasDescontos(calculo);
+  const linhasDescontos = montarLinhasDescontos(calculo, tipo);
 
   const depositoFgts = valorNumerico(calculo.depositoFgts);
   const saldoFgts = valorNumerico(calculo.saldoFgts);
@@ -124,7 +132,7 @@ export function Holerite({ calculo, titulo, tipo }) {
             <span>Depósito estimado neste cálculo</span>
             <strong>{formatarMoeda(depositoFgts)}</strong>
           </div>
-          {tipo === 'recisao' && (
+          {tipo === 'rescisao' && (
             <>
               <div className="fgts-item">
                 <span>Saldo informado</span>
@@ -141,7 +149,7 @@ export function Holerite({ calculo, titulo, tipo }) {
             </>
           )}
         </div>
-        {tipo === 'recisao' && (
+        {tipo === 'rescisao' && (
           <p className="holerite__disclaimer">
             Estimativa baseada no saldo informado e nas verbas consideradas neste cálculo; não
             considera correção monetária nem saques anteriores para compor a base da multa.
