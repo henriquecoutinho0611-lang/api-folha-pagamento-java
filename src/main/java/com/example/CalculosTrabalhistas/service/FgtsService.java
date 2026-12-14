@@ -15,28 +15,32 @@ public class FgtsService {
     private static final BigDecimal ALIQUOTA_MULTA_SEM_JUSTA_CAUSA = new BigDecimal("0.40");
     private static final BigDecimal ALIQUOTA_MULTA_ACORDO = new BigDecimal("0.20");
 
-    /** Agrupa os valores de FGTS apurados na rescisão. */
-    public record ResumoFgtsRescisao(
-            BigDecimal deposito,
-            BigDecimal saldoInformado,
-            BigDecimal multa,
-            BigDecimal total
-    ) {}
+    /**
+     * Agrupa os valores de FGTS apurados na rescisão.
+     */
+    public record ResumoFgtsRescisao(BigDecimal deposito, BigDecimal saldoInformado, BigDecimal multa,
+                                     BigDecimal total) {
+    }
 
-    /** Calcula o depósito mensal de 8% sobre a base salarial informada. */
+    /**
+     * Calcula o depósito mensal de 8% sobre a base salarial informada.
+     */
     public BigDecimal calcularDeposito(BigDecimal baseCalculo) {
         return baseCalculo.multiply(ALIQUOTA_DEPOSITO).setScale(2, RoundingMode.DOWN);
     }
 
-    /** Calcula a multa rescisória sobre o saldo do FGTS conforme o motivo da demissão. */
+    /**
+     * Calcula a multa rescisória sobre o saldo do FGTS conforme o motivo da demissão.
+     */
     public BigDecimal calcularMulta(BigDecimal saldoFgts, String motivoDemissao) {
         BigDecimal aliquota = aliquotaMulta(motivoDemissao);
         return saldoFgts.multiply(aliquota).setScale(2, RoundingMode.DOWN);
     }
 
-    /** Calcula depósito rescisório, multa e saldo total projetado do FGTS na rescisão. */
-    public ResumoFgtsRescisao calcularResumoRescisao(
-            BigDecimal baseDeposito, BigDecimal saldoInformado, String motivoDemissao) {
+    /**
+     * Calcula depósito rescisório, multa e saldo total projetado do FGTS na rescisão.
+     */
+    public ResumoFgtsRescisao calcularResumoRescisao(BigDecimal baseDeposito, BigDecimal saldoInformado, String motivoDemissao) {
         BigDecimal deposito = calcularDeposito(baseDeposito);
         BigDecimal saldo = saldoInformado == null ? BigDecimal.ZERO : saldoInformado;
         BigDecimal baseMulta = saldo.add(deposito);
@@ -52,10 +56,7 @@ public class FgtsService {
             return BigDecimal.ZERO;
         }
 
-        String motivo = motivoDemissao.trim()
-                .toUpperCase()
-                .replace("-", "_")
-                .replace(" ", "_");
+        String motivo = motivoDemissao.trim().toUpperCase().replace("-", "_").replace(" ", "_");
 
         return switch (motivo) {
             case "SEM_JUSTA_CAUSA" -> ALIQUOTA_MULTA_SEM_JUSTA_CAUSA;

@@ -9,7 +9,9 @@ public record CalculoRequest(
         int diasTrabalhados,
         int mesesTrabalhados,
         BigDecimal saldoFgts,
-        String motivoDenisao,
+        String motivoDemissao,
+        int numeroDeSolicitacao,
+        int trabalhoNoPeriodo,
         boolean feriasVencidas,
         LocalDate dataAdmissao,
         LocalDate dataDesligamento

@@ -46,7 +46,7 @@ public class VerbasRescisoriasService {
                 salario, dados.feriasVencidas(), dados.dataAdmissao(), dados.dataDesligamento());
         int mesesFerias = contarMesesFeriasProporcionais(dados.dataAdmissao(), dados.dataDesligamento());
         BigDecimal feriasProporcionais = calculoService.calcularFeriasProporcionais(salario, mesesFerias);
-        BigDecimal avisoIndenizado = incluiAvisoIndenizado(dados.motivoDenisao())
+        BigDecimal avisoIndenizado = incluiAvisoIndenizado(dados.motivoDemissao())
                 ? salario
                 : BigDecimal.ZERO;
 
@@ -96,7 +96,7 @@ public class VerbasRescisoriasService {
     }
 
     // Regra da CLT: cada mês do ano civil com pelo menos 15 dias trabalhados gera 1/12 de 13º.
-    private int contarMesesComMinimoDe15Dias(LocalDate inicio, LocalDate fim) {
+    public int contarMesesComMinimoDe15Dias(LocalDate inicio, LocalDate fim) {
         if (inicio.isAfter(fim)) {
             return 0;
         }

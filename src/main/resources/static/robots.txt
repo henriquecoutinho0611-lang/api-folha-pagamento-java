@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://calculadoratrabalhista.dev.br
+Sitemap: https://calculadoratrabalhista.dev.br/sitemap.xml

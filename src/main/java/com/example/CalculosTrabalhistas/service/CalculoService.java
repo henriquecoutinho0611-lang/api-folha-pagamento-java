@@ -18,7 +18,7 @@ public class CalculoService {
     private static final BigDecimal MESES_ANO = BigDecimal.valueOf(12);
     private static final int ESCALA_MOEDA = 2;
 
-    /** Trunca o valor monetário para duas casas decimais sem arredondar para cima. */
+    /** Trunca o valor monetário para duas casas decimais  */
     public BigDecimal arredondarMoeda(BigDecimal valor) {
         return valor.setScale(ESCALA_MOEDA, RoundingMode.DOWN);
     }

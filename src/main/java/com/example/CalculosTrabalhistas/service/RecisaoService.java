@@ -57,7 +57,7 @@ public class RecisaoService {
                 .add(verbas.decimoTerceiro())
                 .add(verbas.avisoIndenizado());
         ResumoFgtsRescisao fgts = fgtsService.calcularResumoRescisao(
-                baseDepositoFgts, dados.saldoFgts(), dados.motivoDenisao());
+                baseDepositoFgts, dados.saldoFgts(), dados.motivoDemissao());
 
         return new CalculoResponse(
                 calculoService.arredondarMoeda(verbas.totalBruto()),

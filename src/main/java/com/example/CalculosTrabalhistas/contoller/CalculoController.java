@@ -2,10 +2,8 @@ package com.example.CalculosTrabalhistas.contoller;
 
 import com.example.CalculosTrabalhistas.DTO.CalculoRequest;
 import com.example.CalculosTrabalhistas.DTO.CalculoResponse;
-import com.example.CalculosTrabalhistas.service.DecimoTerceiroService;
-import com.example.CalculosTrabalhistas.service.FeriasService;
-import com.example.CalculosTrabalhistas.service.RecisaoService;
-import com.example.CalculosTrabalhistas.service.SalarioLiquidoService;
+import com.example.CalculosTrabalhistas.DTO.SeguroDesempregoDTO;
+import com.example.CalculosTrabalhistas.service.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,13 +23,15 @@ public class CalculoController {
     private final FeriasService feriasService;
     private final DecimoTerceiroService decimoTerceiroService;
     private final RecisaoService recisaoService;
+    private final SeguroDesemprego seguroDesemprego;
 
     public CalculoController(SalarioLiquidoService salarioLiquidoService, FeriasService feriasService,
-                             DecimoTerceiroService decimoTerceiroService, RecisaoService recisaoService) {
+                             DecimoTerceiroService decimoTerceiroService, RecisaoService recisaoService,SeguroDesemprego seguroDesemprego) {
         this.salarioLiquidoService = salarioLiquidoService;
         this.feriasService = feriasService;
         this.decimoTerceiroService = decimoTerceiroService;
         this.recisaoService = recisaoService;
+        this.seguroDesemprego = seguroDesemprego;
     }
 
     /** Verifica se a API está ativa e respondendo. */
@@ -62,5 +62,9 @@ public class CalculoController {
     @PostMapping("/rescisao")
     public ResponseEntity<CalculoResponse> calcularRecisao(@RequestBody CalculoRequest dadosCalculo) {
         return ResponseEntity.status(HttpStatus.OK).body(recisaoService.calcularRecisao(dadosCalculo));
+    }
+    @PostMapping("/segurodesemprego")
+    public ResponseEntity<SeguroDesempregoDTO> seguroDesemprego(@RequestBody CalculoRequest dadosCalculo) {
+        return ResponseEntity.status(HttpStatus.OK).body(seguroDesemprego.seguroDesemprego(dadosCalculo));
     }
 }
